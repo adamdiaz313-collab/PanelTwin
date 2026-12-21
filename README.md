@@ -1,9 +1,10 @@
 # PanelTwin
 
-PanelTwin is a focused residential electrical panel digital twin built with
-React, Vite, FastAPI, SQLite, and PostgreSQL. This release improves electrical
-accuracy, time resolution, scheduling, input traceability, and public
-full-stack deployment without adding unrelated product features.
+PanelTwin models 120/240 V residential loads in 15-minute intervals. Compare
+the current on each leg, estimate neutral current and explore how schedules
+affect peak demand and cost.
+
+[Explore a read-only example](https://adamdiaz313-collab.github.io/PanelTwin/) · [Check the calculations](#load-balancing-example)
 
 > **Educational use only:** PanelTwin is not a replacement for an NEC-compliant
 > load calculation, breaker or conductor selection, field measurement, local
@@ -28,6 +29,38 @@ private or sensitive information.
 The original
 [read-only GitHub Pages demo](https://adamdiaz313-collab.github.io/PanelTwin/)
 remains available as a static fallback.
+
+## Load balancing example
+
+What changes when two identical loads run on opposite legs? The
+[calculation tests](backend/tests/test_calculations.py) model two 1,200 W,
+120 V loads at unity power factor on separate circuits from 08:00 to 09:00.
+Each draws 10 A. The table gives the expected values for all four intervals.
+
+| Arrangement | Leg A | Leg B | Neutral | Real power |
+| --- | ---: | ---: | ---: | ---: |
+| Both on A | 20 A | 0 A | 20 A | 2.4 kW |
+| One per leg | 10 A | 10 A | 0 A | 2.4 kW |
+
+Balancing halves the peak leg current in this example while the loads still
+consume 2.4 kWh over the hour. The neutral calculation uses the absolute
+difference of the two 120 V leg currents. This simplified model omits
+harmonic and phase-angle effects.
+
+After [backend setup](#run-the-backend), run from the activated backend environment
+
+```sh
+python -m pytest -q tests/test_calculations.py -k load_rebalancing
+```
+
+```mermaid
+flowchart LR
+    A["React panel editor"] --> B["FastAPI"]
+    B <--> C["SQLite or PostgreSQL"]
+    B --> D["Schedule and load calculations"]
+    D --> E["Demand profiles"]
+    E --> F["React charts"]
+```
 
 ## Why I Built This
 

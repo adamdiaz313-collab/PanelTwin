@@ -501,3 +501,24 @@ def test_high_power_coincidence_uses_15_minute_intervals() -> None:
         "Dryer",
         "EV charger",
     ]
+
+
+@pytest.mark.parametrize(
+    "second_leg, expected",
+    [("A", (20, 0, 20)), ("B", (10, 10, 0))],
+)
+def test_load_rebalancing_preserves_real_power(second_leg, expected):
+    circuits = []
+    for index, leg in enumerate(("A", second_leg)):
+        cid = f"circuit-{index}"
+        load = build_load(
+            load_id=f"load-{index}", circuit_id=cid, wattage=1200,
+            voltage=120, power_factor=1.0, weekday_periods=[period("08:00", "09:00")],
+        )
+        circuits.append(build_circuit([load], circuit_id=cid, leg=leg))
+
+    profile = calculate_panel(build_panel(circuits)).weekday_demand
+    for point in profile[32:36]:
+        assert (point.leg_a_amps, point.leg_b_amps, point.neutral_amps) == expected
+        assert point.real_power_watts == 2400
+    assert profile[31].real_power_watts == profile[36].real_power_watts == 0
